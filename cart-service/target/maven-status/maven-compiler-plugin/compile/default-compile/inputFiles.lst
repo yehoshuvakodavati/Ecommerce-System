@@ -1,0 +1,15 @@
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\kafka\CartEventProducer.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\dto\CheckoutResponse.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\service\CheckoutService.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\service\CartService.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\repository\CartRepository.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\CartServiceApplication.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\repository\CartItemRepository.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\entity\CartItem.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\security\UserContextResolver.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\entity\Cart.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\controller\CartController.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\dto\AddToCartRequest.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\dto\UpdateCartItemRequest.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\dto\CartResponse.java
+C:\ecommerce-system\cart-service\src\main\java\com\commerceflow\cart\dto\CheckoutRequest.java

@@ -1,0 +1,15 @@
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\event\BaseEvent.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\event\OrderCreatedEvent.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\exception\GlobalExceptionHandler.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\dto\ApiResponse.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\security\ResourceSecurityConfig.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\dto\PageResponse.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\util\CorrelationIdGenerator.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\security\AuthenticatedUser.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\security\JwtUtil.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\event\ProductEvent.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\event\EventConstants.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\exception\BusinessException.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\event\PaymentEvent.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\event\InventoryEvent.java
+C:\ecommerce-system\common-lib\src\main\java\com\commerceflow\common\event\CartEvent.java
