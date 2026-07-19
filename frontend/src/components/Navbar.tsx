@@ -1,18 +1,29 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Search, ShoppingCart, User } from 'lucide-react'
+import { Search, ShoppingCart, User, LayoutDashboard, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useCartStore, cartItemCount } from '../store/cartStore'
+import { useAuth } from '../hooks/useAuth'
 
 export default function Navbar() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [dark, setDark] = useState(true)
   const { cart, fetchCart } = useCartStore()
+  const { user } = useAuth()
   const count = cartItemCount(cart)
+
+  const canManage = user?.role === 'ADMIN' || user?.role === 'SELLER'
 
   useEffect(() => {
     fetchCart()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localStorage.getItem('accessToken')])
+
+  const toggleTheme = () => {
+    const next = !dark
+    setDark(next)
+    document.documentElement.classList.toggle('dark', next)
+  }
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,6 +58,15 @@ export default function Navbar() {
         </form>
 
         <nav className="flex items-center gap-4">
+          {canManage && (
+            <Link to="/admin/products" className="flex items-center gap-2 text-sm text-white/80 transition hover:text-white">
+              <LayoutDashboard size={18} />
+              <span className="hidden sm:inline">Admin</span>
+            </Link>
+          )}
+          <button onClick={toggleTheme} className="text-white/60 transition hover:text-white" title="Toggle theme">
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
           <Link to="/profile" className="flex items-center gap-2 text-sm text-white/80 transition hover:text-white">
             <User size={18} />
             <span className="hidden sm:inline">Account</span>

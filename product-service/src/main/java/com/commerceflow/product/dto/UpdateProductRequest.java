@@ -1,7 +1,10 @@
 package com.commerceflow.product.dto;
 
+import com.commerceflow.product.entity.ProductStatus;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -31,6 +34,16 @@ public class UpdateProductRequest {
     private BigDecimal comparePrice;
     private BigDecimal costPrice;
     private BigDecimal weightKg;
+
+    private ProductStatus status;
+
+    @DecimalMin(value = "0.0", message = "Discount percentage must be non-negative")
+    @DecimalMax(value = "100.0", message = "Discount percentage must not exceed 100")
+    private BigDecimal discountPercentage;
+
+    @Min(value = 0, message = "Stock quantity must be non-negative")
+    private Integer stockQuantity;
+
     private Boolean isActive;
     private Boolean isFeatured;
     private String seoTitle;

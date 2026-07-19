@@ -1,5 +1,6 @@
 package com.commerceflow.product.dto;
 
+import com.commerceflow.product.entity.ProductStatus;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -11,8 +12,9 @@ import java.time.LocalDateTime;
 
 /**
  * Lightweight product representation for list/search results.
- * Omits heavy child collections; includes the primary image URL and a cached
- * in-stock indicator (populated by joining inventory, when available).
+ * Omits heavy child collections; includes the primary image URL, a cached
+ * in-stock indicator (populated from the denormalized stock_quantity), the
+ * lifecycle status, and discount percentage for storefront badges.
  */
 @Data
 @Builder
@@ -27,6 +29,9 @@ public class ProductSummaryResponse {
     private BigDecimal price;
     private BigDecimal comparePrice;
     private String primaryImageUrl;
+    private ProductStatus status;
+    private BigDecimal discountPercentage;
+    private Integer stockQuantity;
     private BigDecimal avgRating;
     private Integer reviewCount;
     private Boolean isFeatured;

@@ -8,7 +8,9 @@ import com.commerceflow.product.dto.ProductSummaryResponse;
 import com.commerceflow.product.dto.UpdateProductRequest;
 import com.commerceflow.product.entity.*;
 import com.commerceflow.product.kafka.ProductEventProducer;
+import com.commerceflow.product.mapper.ProductMapper;
 import com.commerceflow.product.repository.*;
+import com.commerceflow.product.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -37,6 +39,7 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
     private final ProductEventProducer eventProducer;
+    private final ProductMapper productMapper;
 
     // ===================== Create =====================
 
@@ -51,8 +54,16 @@ public class ProductService {
         }
         validateCategories(request.getCategoryIds(), request.getPrimaryCategoryId());
 
+        // Security: a SELLER may only create products for themselves; only ADMIN
+        // may set an arbitrary sellerId. Prevents cross-seller spoofing.
+        Long sellerId = request.getSellerId();
+        Long currentUser = SecurityUtils.currentUserId();
+        if (SecurityUtils.isSeller() && currentUser != null && !currentUser.equals(sellerId)) {
+            throw BusinessException.forbidden("Sellers may only create products for their own account");
+        }
+
         Product product = Product.builder()
-                .sellerId(request.getSellerId())
+                .sellerId(sellerId)
                 .brandId(request.getBrandId())
                 .sku(request.getSku())
                 .name(request.getName())
@@ -63,6 +74,9 @@ public class ProductService {
                 .comparePrice(request.getComparePrice())
                 .costPrice(request.getCostPrice())
                 .weightKg(request.getWeightKg())
+                .status(request.getStatus() != null ? request.getStatus() : ProductStatus.ACTIVE)
+                .discountPercentage(request.getDiscountPercentage() != null ? request.getDiscountPercentage() : BigDecimal.ZERO)
+                .stockQuantity(request.getStockQuantity() != null ? request.getStockQuantity() : 0)
                 .isActive(request.getIsActive() != null ? request.getIsActive() : true)
                 .isFeatured(request.getIsFeatured() != null ? request.getIsFeatured() : false)
                 .seoTitle(request.getSeoTitle())
@@ -130,7 +144,7 @@ public class ProductService {
 
         eventProducer.publishProductCreated(saved, primaryCategoryId);
         log.info("Created product: id={}, sku={}", saved.getId(), saved.getSku());
-        return mapToResponse(saved, primaryCategoryId);
+        return productMapper.toResponse(saved, primaryCategoryId);
     }
 
     // ===================== Read =====================
@@ -140,7 +154,7 @@ public class ProductService {
     public ProductResponse getProduct(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> BusinessException.notFound("Product", id));
-        return mapToResponse(product, resolvePrimaryCategoryId(id));
+        return productMapper.toResponse(product, resolvePrimaryCategoryId(id));
     }
 
     @Transactional(readOnly = true)
@@ -148,27 +162,50 @@ public class ProductService {
     public ProductResponse getBySlug(String slug) {
         Product product = productRepository.findBySlug(slug)
                 .orElseThrow(() -> BusinessException.notFound("Product", slug));
-        return mapToResponse(product, resolvePrimaryCategoryId(product.getId()));
+        return productMapper.toResponse(product, resolvePrimaryCategoryId(product.getId()));
     }
 
     @Transactional(readOnly = true)
     @Cacheable(value = "products", key = "'featured'")
     public List<ProductSummaryResponse> getFeatured() {
         return productRepository.findByIsActiveTrueAndIsFeaturedTrue(PageRequest.of(0, 12)).stream()
-                .map(this::mapToSummary)
+                .map(productMapper::toSummary)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    @Cacheable(value = "products", key = "'latest'")
+    public List<ProductSummaryResponse> getLatest() {
+        return productRepository.findByIsActiveTrueOrderByCreatedAtDesc(PageRequest.of(0, 12)).stream()
+                .map(productMapper::toSummary)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummaryResponse> search(String q, Long categoryId, Long brandId,
                                                        BigDecimal minPrice, BigDecimal maxPrice,
+                                                       Boolean inStockOnly,
                                                        String sort, int page, int size) {
         Sort domainSort = resolveSort(sort);
         Pageable pageable = PageRequest.of(page, size, domainSort);
         Page<Product> products = productRepository.search(
                 nullIfBlank(q), categoryId, brandId, minPrice, maxPrice, pageable);
         List<ProductSummaryResponse> content = products.getContent().stream()
-                .map(this::mapToSummary)
+                .map(productMapper::toSummary)
+                .filter(s -> inStockOnly == null || !inStockOnly || Boolean.TRUE.equals(s.getInStock()))
+                .collect(Collectors.toList());
+        return PageResponse.of(content, page, size, products.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSummaryResponse> getByCategory(Long categoryId, int page, int size) {
+        if (!categoryRepository.existsById(categoryId)) {
+            throw BusinessException.notFound("Category", categoryId);
+        }
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<Product> products = productRepository.search(null, categoryId, null, null, null, pageable);
+        List<ProductSummaryResponse> content = products.getContent().stream()
+                .map(productMapper::toSummary)
                 .collect(Collectors.toList());
         return PageResponse.of(content, page, size, products.getTotalElements());
     }
@@ -180,7 +217,7 @@ public class ProductService {
         }
         Page<Product> related = productRepository.findRelated(productId, PageRequest.of(page, size));
         List<ProductSummaryResponse> content = related.getContent().stream()
-                .map(this::mapToSummary)
+                .map(productMapper::toSummary)
                 .collect(Collectors.toList());
         return PageResponse.of(content, page, size, related.getTotalElements());
     }
@@ -206,12 +243,23 @@ public class ProductService {
         if (request.getComparePrice() != null) product.setComparePrice(request.getComparePrice());
         if (request.getCostPrice() != null) product.setCostPrice(request.getCostPrice());
         if (request.getWeightKg() != null) product.setWeightKg(request.getWeightKg());
+        if (request.getStatus() != null) product.setStatus(request.getStatus());
+        if (request.getDiscountPercentage() != null) product.setDiscountPercentage(request.getDiscountPercentage());
+        if (request.getStockQuantity() != null) product.setStockQuantity(request.getStockQuantity());
         if (request.getIsActive() != null) product.setIsActive(request.getIsActive());
         if (request.getIsFeatured() != null) product.setIsFeatured(request.getIsFeatured());
         if (request.getSeoTitle() != null) product.setSeoTitle(request.getSeoTitle());
         if (request.getSeoDescription() != null) product.setSeoDescription(request.getSeoDescription());
         if (request.getMetaKeywords() != null) product.setMetaKeywords(request.getMetaKeywords());
         if (request.getBrandId() != null) product.setBrandId(request.getBrandId());
+
+        // Recompute status from stock if the caller set stock but not status: a
+        // non-positive stock flips ACTIVE products to OUT_OF_STOCK automatically.
+        if (request.getStockQuantity() != null && request.getStatus() == null
+                && product.getStatus() == ProductStatus.ACTIVE
+                && request.getStockQuantity() <= 0) {
+            product.setStatus(ProductStatus.OUT_OF_STOCK);
+        }
 
         Long primaryCategoryId = resolvePrimaryCategoryId(id);
 
@@ -275,7 +323,36 @@ public class ProductService {
         Product saved = productRepository.save(product);
         eventProducer.publishProductUpdated(saved, primaryCategoryId);
         log.info("Updated product: id={}", id);
-        return mapToResponse(saved, primaryCategoryId);
+        return productMapper.toResponse(saved, primaryCategoryId);
+    }
+
+    // ===================== Inventory projection (Kafka-driven) =====================
+
+    /**
+     * Update the denormalized {@code stockQuantity} / {@code status} from an
+     * inventory-service event. Called by {@link com.commerceflow.product.kafka.InventoryConsumer}.
+     * The single source of truth for stock is inventory-service; this keeps the
+     * catalog's cached projection in sync so "in stock?" and availability filters
+     * work without a cross-service call.
+     */
+    @Transactional
+    @CacheEvict(value = {"products", "product"}, allEntries = true)
+    public void applyInventoryUpdate(Long productId, Integer quantityAvailable) {
+        productRepository.findById(productId).ifPresent(product -> {
+            if (quantityAvailable != null) {
+                product.setStockQuantity(quantityAvailable);
+                // Only flip ACTIVE <-> OUT_OF_STOCK automatically; never override
+                // a deliberate DISCONTINUED status from an inventory event.
+                if (quantityAvailable <= 0 && product.getStatus() == ProductStatus.ACTIVE) {
+                    product.setStatus(ProductStatus.OUT_OF_STOCK);
+                } else if (quantityAvailable > 0 && product.getStatus() == ProductStatus.OUT_OF_STOCK) {
+                    product.setStatus(ProductStatus.ACTIVE);
+                }
+                productRepository.save(product);
+                log.info("Applied inventory update: productId={}, stock={}, status={}",
+                        productId, quantityAvailable, product.getStatus());
+            }
+        });
     }
 
     // ===================== Delete =====================
@@ -323,118 +400,12 @@ public class ProductService {
             case "name_asc" -> Sort.by("name").ascending();
             case "name_desc" -> Sort.by("name").descending();
             case "newest" -> Sort.by("createdAt").descending();
+            case "discount_desc" -> Sort.by("discountPercentage").descending();
             default -> Sort.by("createdAt").descending();
         };
     }
 
     private String nullIfBlank(String q) {
         return (q == null || q.isBlank()) ? null : q;
-    }
-
-    private ProductSummaryResponse mapToSummary(Product product) {
-        String primaryImage = product.getImages().stream()
-                .filter(ProductImage::getIsPrimary)
-                .map(ProductImage::getUrl)
-                .findFirst()
-                .orElse(product.getImages().stream()
-                        .map(ProductImage::getUrl)
-                        .findFirst()
-                        .orElse(null));
-        return ProductSummaryResponse.builder()
-                .id(product.getId())
-                .name(product.getName())
-                .slug(product.getSlug())
-                .sku(product.getSku())
-                .price(product.getPrice())
-                .comparePrice(product.getComparePrice())
-                .primaryImageUrl(primaryImage)
-                .avgRating(product.getAvgRating())
-                .reviewCount(product.getReviewCount())
-                .isFeatured(product.getIsFeatured())
-                .inStock(null) // populated by inventory-service projection, if available
-                .createdAt(product.getCreatedAt())
-                .build();
-    }
-
-    private ProductResponse mapToResponse(Product product, Long primaryCategoryId) {
-        String brandName = Optional.ofNullable(product.getBrandId())
-                .flatMap(brandRepository::findById)
-                .map(Brand::getName)
-                .orElse(null);
-
-        List<ProductResponse.CategoryResponse> categories = productCategoryRepository
-                .findByIdProductId(product.getId()).stream()
-                .map(pc -> {
-                    Long categoryId = pc.getId().getCategoryId();
-                    String name = categoryRepository.findById(categoryId)
-                            .map(Category::getName)
-                            .orElse("Unknown");
-                    String slug = categoryRepository.findById(categoryId)
-                            .map(Category::getSlug)
-                            .orElse(null);
-                    return ProductResponse.CategoryResponse.builder()
-                            .id(categoryId)
-                            .name(name)
-                            .slug(slug)
-                            .isPrimary(pc.getIsPrimary())
-                            .build();
-                })
-                .collect(Collectors.toList());
-
-        return ProductResponse.builder()
-                .id(product.getId())
-                .sellerId(product.getSellerId())
-                .brandId(product.getBrandId())
-                .brandName(brandName)
-                .sku(product.getSku())
-                .name(product.getName())
-                .slug(product.getSlug())
-                .description(product.getDescription())
-                .shortDescription(product.getShortDescription())
-                .price(product.getPrice())
-                .comparePrice(product.getComparePrice())
-                .costPrice(product.getCostPrice())
-                .weightKg(product.getWeightKg())
-                .isActive(product.getIsActive())
-                .isFeatured(product.getIsFeatured())
-                .avgRating(product.getAvgRating())
-                .reviewCount(product.getReviewCount())
-                .seoTitle(product.getSeoTitle())
-                .seoDescription(product.getSeoDescription())
-                .metaKeywords(product.getMetaKeywords())
-                .createdAt(product.getCreatedAt())
-                .updatedAt(product.getUpdatedAt())
-                .variants(product.getVariants().stream()
-                        .map(v -> ProductResponse.VariantResponse.builder()
-                                .id(v.getId())
-                                .sku(v.getSku())
-                                .name(v.getName())
-                                .priceAdjustment(v.getPriceAdjustment())
-                                .weightAdjustment(v.getWeightAdjustment())
-                                .isActive(v.getIsActive())
-                                .build())
-                        .collect(Collectors.toList()))
-                .images(product.getImages().stream()
-                        .sorted(Comparator.comparingInt(ProductImage::getSortOrder))
-                        .map(i -> ProductResponse.ImageResponse.builder()
-                                .id(i.getId())
-                                .url(i.getUrl())
-                                .altText(i.getAltText())
-                                .sortOrder(i.getSortOrder())
-                                .isPrimary(i.getIsPrimary())
-                                .variantId(i.getVariantId())
-                                .build())
-                        .collect(Collectors.toList()))
-                .attributes(product.getAttributes().stream()
-                        .sorted(Comparator.comparingInt(ProductAttribute::getDisplayOrder))
-                        .map(a -> ProductResponse.AttributeResponse.builder()
-                                .id(a.getId())
-                                .name(a.getName())
-                                .value(a.getValue())
-                                .displayOrder(a.getDisplayOrder())
-                                .build())
-                        .collect(Collectors.toList()))
-                .categories(categories)
-                .build();
     }
 }

@@ -13,4 +13,10 @@ public interface ProductCategoryRepository extends JpaRepository<ProductCategory
     List<ProductCategory> findByIdProductId(Long productId);
 
     void deleteByIdProductId(Long productId);
+
+    /**
+     * Number of products assigned to a category. Used to enforce the
+     * "cannot delete a category that still contains products" business rule.
+     */
+    long countByIdCategoryId(Long categoryId);
 }

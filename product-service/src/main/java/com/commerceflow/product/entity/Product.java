@@ -62,6 +62,36 @@ public class Product {
     @Column(name = "weight_kg", precision = 8, scale = 3)
     private BigDecimal weightKg;
 
+    /**
+     * Master-prompt domain field: lifecycle status (ACTIVE / OUT_OF_STOCK / DISCONTINUED).
+     * Kept in sync with inventory-service for OUT_OF_STOCK; DISCONTINUED is set by admins.
+     */
+    @Column(name = "status", nullable = false, length = 20)
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private ProductStatus status = ProductStatus.ACTIVE;
+
+    /**
+     * Master-prompt domain field: discount as a percentage (0.00–100.00).
+     * Convenience denormalization — the canonical price signal remains
+     * {@code comparePrice}; this lets the storefront show "% off" badges and
+     * sort by discount without recomputing.
+     */
+    @Column(name = "discount_percentage", nullable = false, precision = 5, scale = 2)
+    @Builder.Default
+    private BigDecimal discountPercentage = BigDecimal.ZERO;
+
+    /**
+     * Master-prompt domain field: denormalized stock quantity.
+     * The single source of truth is inventory-service; this field is a cached
+     * projection updated by the {@code inventory-updated} /
+     * {@code inventory-out-of-stock} Kafka consumers so the catalog can answer
+     * "in stock?" and filter by availability without a cross-service call.
+     */
+    @Column(name = "stock_quantity", nullable = false)
+    @Builder.Default
+    private Integer stockQuantity = 0;
+
     @Column(name = "is_active", nullable = false)
     @Builder.Default
     private Boolean isActive = true;
@@ -70,6 +100,10 @@ public class Product {
     @Builder.Default
     private Boolean isFeatured = false;
 
+    /**
+     * Master-prompt "average_rating". Named {@code avgRating} to match the
+     * existing column/convention; kept in sync from review-service events.
+     */
     @Column(name = "avg_rating", precision = 2, scale = 1)
     @Builder.Default
     private BigDecimal avgRating = BigDecimal.ZERO;

@@ -7,10 +7,13 @@ spring:
   application:
     name: product-service
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:product_db}
+    # MySQL (Session-5 decision: product-service runs on the shared MySQL
+    # instance, diverging from the PostgreSQL convention used by other services).
+    # Host port is 3307 on the dev machine; containers use the default 3306.
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:product_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
     username: ${DB_USERNAME:commerceflow}
     password: ${DB_PASSWORD:commerceflow}
-    driver-class-name: org.postgresql.Driver
+    driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 20
       minimum-idle: 5
@@ -20,7 +23,7 @@ spring:
     show-sql: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        dialect: org.hibernate.dialect.MySQLDialect
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -71,6 +74,12 @@ logging:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%X{correlationId}] [%thread] %-5level %logger{36} - %msg%n"
 
 app:
+  # JWT secret for defense-in-depth local token validation. Must match the
+  # auth-service / API Gateway secret. The gateway is the primary authority;
+  # this lets product-service also validate bearer tokens directly.
+  jwt:
+    secret: ${JWT_SECRET:Y29tbWVyY2VGbG93U3VwZXJTZWNyZXRLZXkxMjM0NTY3ODkwMTIzNDU2Nzg5MA==}
+    access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION:900000}
   minio:
     endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
     access-key: ${MINIO_ACCESS_KEY:minioadmin}

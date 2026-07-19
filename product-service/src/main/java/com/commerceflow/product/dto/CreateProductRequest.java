@@ -1,5 +1,6 @@
 package com.commerceflow.product.dto;
 
+import com.commerceflow.product.entity.ProductStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
@@ -45,6 +46,17 @@ public class CreateProductRequest {
 
     private BigDecimal costPrice;
     private BigDecimal weightKg;
+
+    /** Optional on create; defaults to ACTIVE. */
+    private ProductStatus status;
+
+    @DecimalMin(value = "0.0", message = "Discount percentage must be non-negative")
+    @DecimalMax(value = "100.0", message = "Discount percentage must not exceed 100")
+    private BigDecimal discountPercentage;
+
+    @Min(value = 0, message = "Stock quantity must be non-negative")
+    private Integer stockQuantity;
+
     private Boolean isActive = true;
     private Boolean isFeatured = false;
     private String seoTitle;

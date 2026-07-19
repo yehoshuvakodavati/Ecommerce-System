@@ -5,6 +5,7 @@ import com.commerceflow.product.dto.CategoryResponse;
 import com.commerceflow.product.dto.CreateCategoryRequest;
 import com.commerceflow.product.entity.Category;
 import com.commerceflow.product.repository.CategoryRepository;
+import com.commerceflow.product.repository.ProductCategoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProductCategoryRepository productCategoryRepository;
 
     @Transactional
     @CacheEvict(value = "categories", allEntries = true)
@@ -87,6 +89,13 @@ public class CategoryService {
     public void deleteCategory(Long id) {
         if (!categoryRepository.existsById(id)) {
             throw BusinessException.notFound("Category", id);
+        }
+        // Business rule: prevent deleting a category that still contains products.
+        long productCount = productCategoryRepository.countByIdCategoryId(id);
+        if (productCount > 0) {
+            throw BusinessException.conflict(
+                    "Cannot delete category " + id + " — it still contains " + productCount + " product(s). " +
+                    "Reassign or remove its products first.");
         }
         categoryRepository.deleteById(id);
         log.info("Deleted category: id={}", id);

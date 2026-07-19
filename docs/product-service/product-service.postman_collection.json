@@ -1,0 +1,120 @@
+{
+  "info": {
+    "name": "CommerceFlow Product Service",
+    "_postman_id": "b1c2d3e4-0001-4000-8000-000000000001",
+    "description": "Postman collection for the CommerceFlow Product Service APIs.\n\nBase URL (through API Gateway): http://localhost:8080/api\nDirect (no gateway): http://localhost:8083/api\n\nAuth: most write endpoints require an ADMIN or SELLER JWT. Run the 'Login' request first to obtain an access_token, then use the collection's bearer-token variable.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "accessToken", "value": "" },
+    { "key": "productId", "value": "1" },
+    { "key": "categoryId", "value": "1" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth - Login (obtain token)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@commerceflow.com\",\n  \"password\": \"Password123!\"\n}" }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["const json = pm.response.json();", "if (json.data && json.data.access_token) {", "  pm.collectionVariables.set('accessToken', json.data.access_token);", "  console.log('Token stored');", "}"] }
+      }]
+    },
+    {
+      "name": "Categories - Create category",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/categories",
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Electronics\",\n  \"slug\": \"electronics\",\n  \"description\": \"Gadgets and devices\",\n  \"sortOrder\": 1,\n  \"isActive\": true\n}" }
+      }
+    },
+    {
+      "name": "Categories - List tree",
+      "request": { "method": "GET", "url": "{{baseUrl}}/categories" }
+    },
+    {
+      "name": "Brands - List",
+      "request": { "method": "GET", "url": "{{baseUrl}}/brands" }
+    },
+    {
+      "name": "Products - Create product",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/products",
+        "body": { "mode": "raw", "raw": "{\n  \"sellerId\": 1,\n  \"sku\": \"LAPTOP-001\",\n  \"name\": \"Pro Laptop 15\",\n  \"slug\": \"pro-laptop-15\",\n  \"shortDescription\": \"High-performance laptop\",\n  \"description\": \"15-inch laptop with Intel i7, 16GB RAM, 512GB SSD.\",\n  \"price\": 1299.99,\n  \"comparePrice\": 1499.99,\n  \"discountPercentage\": 13.3,\n  \"stockQuantity\": 25,\n  \"status\": \"ACTIVE\",\n  \"isActive\": true,\n  \"isFeatured\": true,\n  \"categoryIds\": [1],\n  \"primaryCategoryId\": 1,\n  \"images\": [\n    { \"url\": \"https://cdn.example.com/laptop-1.jpg\", \"altText\": \"Pro Laptop front\", \"isPrimary\": true, \"sortOrder\": 0 }\n  ],\n  \"attributes\": [\n    { \"name\": \"Processor\", \"value\": \"Intel i7\", \"displayOrder\": 0 },\n    { \"name\": \"RAM\", \"value\": \"16GB\", \"displayOrder\": 1 }\n  ]\n}" }
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": ["const json = pm.response.json();", "if (json.data && json.data.id) {", "  pm.collectionVariables.set('productId', json.data.id);", "}"] }
+      }]
+    },
+    {
+      "name": "Products - Search/list (paginated)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/products?q=laptop&categoryId=1&minPrice=100&maxPrice=2000&inStockOnly=true&sort=price_asc&page=0&size=20"
+      }
+    },
+    {
+      "name": "Products - Get by id",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/{{productId}}" }
+    },
+    {
+      "name": "Products - Get by slug",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/slug/pro-laptop-15" }
+    },
+    {
+      "name": "Products - Featured",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/featured" }
+    },
+    {
+      "name": "Products - Latest",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/latest" }
+    },
+    {
+      "name": "Products - By category",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/category/1?page=0&size=20" }
+    },
+    {
+      "name": "Products - Related",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/{{productId}}/related?page=0&size=10" }
+    },
+    {
+      "name": "Products - Update product",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/products/{{productId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"price\": 1199.99,\n  \"discountPercentage\": 20.0,\n  \"stockQuantity\": 15,\n  \"isFeatured\": true\n}" }
+      }
+    },
+    {
+      "name": "Products - Upload image (MinIO)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "multipart/form-data" }],
+        "url": "{{baseUrl}}/products/images",
+        "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "" }] }
+      }
+    },
+    {
+      "name": "Products - Delete product",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/products/{{productId}}" }
+    },
+    {
+      "name": "Health check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/../actuator/health", "description": "Direct to service: http://localhost:8083/actuator/health" }
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+export type ProductStatus = 'ACTIVE' | 'OUT_OF_STOCK' | 'DISCONTINUED'
+
 export interface ProductSummary {
   id: number
   name: string
@@ -6,6 +8,9 @@ export interface ProductSummary {
   price: number
   comparePrice: number | null
   primaryImageUrl: string | null
+  status: ProductStatus
+  discountPercentage: number
+  stockQuantity: number
   avgRating: number | null
   reviewCount: number | null
   isFeatured: boolean | null
@@ -59,6 +64,10 @@ export interface Product {
   comparePrice: number | null
   costPrice: number | null
   weightKg: number | null
+  status: ProductStatus
+  discountPercentage: number
+  stockQuantity: number
+  inStock: boolean | null
   isActive: boolean
   isFeatured: boolean
   avgRating: number | null
@@ -72,6 +81,7 @@ export interface Product {
   images: ProductImage[]
   attributes: ProductAttribute[]
   categories: ProductCategory[]
+  primaryCategoryId: number | null
 }
 
 export interface Category {

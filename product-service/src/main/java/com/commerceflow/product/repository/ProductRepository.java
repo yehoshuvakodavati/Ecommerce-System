@@ -27,6 +27,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Page<Product> findByIsActiveTrueAndIsFeaturedTrue(Pageable pageable);
 
     /**
+     * Most recently created active products (for the storefront "New Arrivals" rail).
+     */
+    Page<Product> findByIsActiveTrueOrderByCreatedAtDesc(Pageable pageable);
+
+    /**
      * Filtered + paginated product search.
      * Any combination of q (ILIKE on name/sku), categoryId, brandId, and price range may be null.
      * Category filtering joins the product_categories table.

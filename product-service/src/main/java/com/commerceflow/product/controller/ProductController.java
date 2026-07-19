@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -26,6 +27,7 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','SELLER')")
     public ResponseEntity<ApiResponse<ProductResponse>> createProduct(@Valid @RequestBody CreateProductRequest request) {
         log.info("Create product request: sku={}", request.getSku());
         ProductResponse product = productService.createProduct(request);
@@ -50,17 +52,45 @@ public class ProductController {
             @RequestParam(required = false) Long brandId,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) Boolean inStockOnly,
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<ProductSummaryResponse> results = productService.search(
-                q, categoryId, brandId, minPrice, maxPrice, sort, page, size);
+                q, categoryId, brandId, minPrice, maxPrice, inStockOnly, sort, page, size);
         return ResponseEntity.ok(ApiResponse.success(results));
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<ApiResponse<PageResponse<ProductSummaryResponse>>> searchAlias(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long brandId,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) Boolean inStockOnly,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return search(q, categoryId, brandId, minPrice, maxPrice, inStockOnly, sort, page, size);
+    }
+
+    @GetMapping("/category/{categoryId}")
+    public ResponseEntity<ApiResponse<PageResponse<ProductSummaryResponse>>> getByCategory(
+            @PathVariable Long categoryId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.success(productService.getByCategory(categoryId, page, size)));
     }
 
     @GetMapping("/featured")
     public ResponseEntity<ApiResponse<List<ProductSummaryResponse>>> getFeatured() {
         return ResponseEntity.ok(ApiResponse.success(productService.getFeatured()));
+    }
+
+    @GetMapping("/latest")
+    public ResponseEntity<ApiResponse<List<ProductSummaryResponse>>> getLatest() {
+        return ResponseEntity.ok(ApiResponse.success(productService.getLatest()));
     }
 
     @GetMapping("/{id}/related")
@@ -72,6 +102,7 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SELLER')")
     public ResponseEntity<ApiResponse<ProductResponse>> updateProduct(
             @PathVariable Long id, @Valid @RequestBody UpdateProductRequest request) {
         log.info("Update product request: id={}", id);
@@ -79,6 +110,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','SELLER')")
     public ResponseEntity<ApiResponse<Void>> deleteProduct(@PathVariable Long id) {
         productService.deleteProduct(id);
         return ResponseEntity.ok(ApiResponse.success(null, "Product deleted successfully"));

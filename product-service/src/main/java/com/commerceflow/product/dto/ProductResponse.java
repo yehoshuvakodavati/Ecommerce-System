@@ -1,5 +1,6 @@
 package com.commerceflow.product.dto;
 
+import com.commerceflow.product.entity.ProductStatus;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,6 +30,10 @@ public class ProductResponse {
     private BigDecimal comparePrice;
     private BigDecimal costPrice;
     private BigDecimal weightKg;
+    private ProductStatus status;
+    private BigDecimal discountPercentage;
+    private Integer stockQuantity;
+    private Boolean inStock;
     private Boolean isActive;
     private Boolean isFeatured;
     private BigDecimal avgRating;
@@ -47,6 +52,7 @@ public class ProductResponse {
     private List<ImageResponse> images;
     private List<AttributeResponse> attributes;
     private List<CategoryResponse> categories;
+    private Long primaryCategoryId;
 
     @Data
     @Builder
