@@ -1,6 +1,0 @@
-com\commerceflow\gateway\filter\RequestLoggingFilter.class
-com\commerceflow\gateway\filter\AuthenticationFilter$Config.class
-com\commerceflow\gateway\filter\AuthenticationFilter.class
-com\commerceflow\gateway\ApiGatewayApplication.class
-com\commerceflow\gateway\config\SecurityConfig.class
-com\commerceflow\gateway\filter\CorrelationIdFilter.class

@@ -289,7 +289,9 @@ services:
     networks:
       - commerceflow-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      # curl is not present in the slim JRE-Alpine image; use BusyBox wget.
+      # --spider checks reachability without downloading the body.
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8761/actuator/health"]
       interval: 15s
       timeout: 5s
       retries: 10

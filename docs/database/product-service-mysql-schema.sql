@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS brands (
 CREATE TABLE IF NOT EXISTS categories (
     id          BIGINT AUTO_INCREMENT PRIMARY KEY,
     parent_id   BIGINT NULL,
-    name        VARCHAR(100) NOT NULL,
+    name        VARCHAR(100) NOT NULL UNIQUE,
     slug        VARCHAR(100) NOT NULL UNIQUE,
     description TEXT,
     image_url   VARCHAR(500),
@@ -184,3 +184,74 @@ INSERT INTO categories (name, slug, description, sort_order, is_active) VALUES
 ('Home & Kitchen', 'home-kitchen', 'Appliances and home goods', 4, TRUE),
 ('Books', 'books', 'Print and digital books', 5, TRUE)
 ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+-- ----------------------------------------------------------------------------
+-- Seed brands
+-- ----------------------------------------------------------------------------
+INSERT INTO brands (name, slug, description, is_active) VALUES
+('Acme', 'acme', 'Acme Corporation — general merchandise', TRUE),
+('Northwind', 'northwind', 'Northwind Traders — electronics & audio', TRUE)
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+-- ----------------------------------------------------------------------------
+-- Seed products (sample catalog spanning categories)
+--   Category/brand FKs are resolved by slug via subqueries so the inserts are
+--   independent of auto-increment gaps and safe to re-run (ON DUPLICATE KEY
+--   UPDATE on the unique sku).
+-- ----------------------------------------------------------------------------
+INSERT INTO products
+    (sku, name, slug, description, short_description, seller_id, brand_id,
+     price, compare_price, status, discount_percentage, stock_quantity,
+     is_active, is_featured, seo_title, seo_description)
+VALUES
+    ('LAPTOP-PRO-15', 'Pro Laptop 15"', 'pro-laptop-15',
+     '15-inch laptop with 16GB RAM and 512GB SSD.',
+     'Powerful 15" laptop for work and play.',
+     1, (SELECT id FROM brands WHERE slug = 'acme'),
+     1299.99, 1499.99, 'ACTIVE', 13.34, 25,
+     TRUE, TRUE, 'Pro Laptop 15"', 'Buy the Pro Laptop 15 inch.'),
+
+    ('MOUSE-WIRELESS', 'Wireless Mouse', 'wireless-mouse',
+     'Ergonomic 2.4GHz wireless mouse with USB-C charging.',
+     'Comfortable wireless mouse.',
+     1, (SELECT id FROM brands WHERE slug = 'acme'),
+     29.99, 39.99, 'ACTIVE', 25.00, 150,
+     TRUE, FALSE, 'Wireless Mouse', 'Ergonomic wireless mouse.'),
+
+    ('HEADPHONE-ANC', 'ANC Headphones', 'anc-headphones',
+     'Over-ear headphones with active noise cancellation.',
+     'Noise-cancelling over-ear headphones.',
+     2, (SELECT id FROM brands WHERE slug = 'northwind'),
+     199.99, 249.99, 'ACTIVE', 20.00, 0,
+     TRUE, TRUE, 'ANC Headphones', 'Active noise-cancelling headphones.'),
+
+    ('SMARTWATCH-V2', 'Smartwatch V2', 'smartwatch-v2',
+     'Fitness-tracking smartwatch with 7-day battery life.',
+     '7-day battery smartwatch.',
+     2, (SELECT id FROM brands WHERE slug = 'northwind'),
+     249.00, NULL, 'OUT_OF_STOCK', 0.00, 0,
+     TRUE, FALSE, 'Smartwatch V2', 'Smartwatch V2 fitness tracker.'),
+
+    ('BLENDER-1000W', '1000W Blender', 'blender-1000w',
+     'High-power kitchen blender with glass jug.',
+     'Powerful 1000W kitchen blender.',
+     1, (SELECT id FROM brands WHERE slug = 'acme'),
+     89.99, 109.99, 'DISCONTINUED', 18.18, 0,
+     FALSE, FALSE, '1000W Blender', '1000W kitchen blender.')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+-- ----------------------------------------------------------------------------
+-- Seed product -> category associations (primary category per product)
+-- ----------------------------------------------------------------------------
+INSERT INTO product_categories (product_id, category_id, is_primary)
+SELECT p.id, c.id, TRUE
+FROM products p
+JOIN categories c ON (
+    (p.sku = 'LAPTOP-PRO-15'  AND c.slug = 'electronics') OR
+    (p.sku = 'MOUSE-WIRELESS' AND c.slug = 'electronics') OR
+    (p.sku = 'HEADPHONE-ANC'  AND c.slug = 'audio')       OR
+    (p.sku = 'SMARTWATCH-V2'  AND c.slug = 'wearables')   OR
+    (p.sku = 'BLENDER-1000W'  AND c.slug = 'home-kitchen')
+)
+ON DUPLICATE KEY UPDATE is_primary = VALUES(is_primary);
+
