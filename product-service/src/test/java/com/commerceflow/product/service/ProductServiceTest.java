@@ -8,6 +8,7 @@ import com.commerceflow.product.entity.ProductStatus;
 import com.commerceflow.product.kafka.ProductEventProducer;
 import com.commerceflow.product.mapper.ProductMapper;
 import com.commerceflow.product.repository.*;
+import com.commerceflow.product.service.impl.ProductServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,7 +28,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit tests for {@link ProductService} business rules (no Spring context).
+ * Unit tests for {@link ProductServiceImpl} business rules (no Spring context).
  * Repositories and collaborators are mocked; the mapper is also mocked to keep
  * these tests focused on orchestration and rules, not mapping.
  */
@@ -40,11 +41,10 @@ class ProductServiceTest {
     @Mock private ProductAttributeRepository attributeRepository;
     @Mock private ProductCategoryRepository productCategoryRepository;
     @Mock private CategoryRepository categoryRepository;
-    @Mock private BrandRepository brandRepository;
     @Mock private ProductEventProducer eventProducer;
     @Mock private ProductMapper productMapper;
 
-    @InjectMocks private ProductService productService;
+    @InjectMocks private ProductServiceImpl productService;
 
     @Test
     void createProduct_rejectsDuplicateSku() {

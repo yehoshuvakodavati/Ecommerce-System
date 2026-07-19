@@ -32,6 +32,19 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Page<Product> findByIsActiveTrueOrderByCreatedAtDesc(Pageable pageable);
 
     /**
+     * All active products assigned to a given category, joining through the
+     * {@code product_categories} association table. Satisfies the
+     * {@code findByCategoryId} lookup named by the session 5.1 specification.
+     */
+    @Query("""
+            SELECT DISTINCT p FROM Product p
+            JOIN p.categories pc
+            WHERE p.isActive = true
+              AND pc.id.categoryId = :categoryId
+            """)
+    Page<Product> findByCategoryId(@Param("categoryId") Long categoryId, Pageable pageable);
+
+    /**
      * Filtered + paginated product search.
      * Any combination of q (ILIKE on name/sku), categoryId, brandId, and price range may be null.
      * Category filtering joins the product_categories table.

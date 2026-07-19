@@ -1,8 +1,8 @@
 package com.commerceflow.product.controller;
 
 import com.commerceflow.common.dto.ApiResponse;
+import com.commerceflow.product.dto.CategoryRequest;
 import com.commerceflow.product.dto.CategoryResponse;
-import com.commerceflow.product.dto.CreateCategoryRequest;
 import com.commerceflow.product.service.CategoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ public class CategoryController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<CategoryResponse>> createCategory(@Valid @RequestBody CreateCategoryRequest request) {
+    public ResponseEntity<ApiResponse<CategoryResponse>> createCategory(@Valid @RequestBody CategoryRequest request) {
         log.info("Create category request: slug={}", request.getSlug());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(categoryService.createCategory(request), "Category created successfully"));
@@ -43,7 +43,7 @@ public class CategoryController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<CategoryResponse>> updateCategory(
-            @PathVariable Long id, @Valid @RequestBody CreateCategoryRequest request) {
+            @PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
         log.info("Update category request: id={}", id);
         return ResponseEntity.ok(ApiResponse.success(categoryService.updateCategory(id, request)));
     }

@@ -15,6 +15,16 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     boolean existsBySlug(String slug);
 
+    /**
+     * Whether a category with the given display name already exists.
+     *
+     * <p>Backs the "category name must be unique" business rule required by the
+     * session 5.1 specification (slug remains the canonical unique key; name
+     * uniqueness is an additional constraint enforced at the service layer and
+     * via a DB unique index).
+     */
+    boolean existsByName(String name);
+
     List<Category> findByParentIdIsNullAndIsActiveTrueOrderBySortOrderAsc();
 
     List<Category> findByParentIdAndIsActiveTrueOrderBySortOrderAsc(Long parentId);

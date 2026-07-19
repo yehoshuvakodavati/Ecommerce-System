@@ -87,6 +87,15 @@ class ProductRepositoryTest {
     }
 
     @Test
+    void findByCategoryId_returnsActiveProductsForCategory() {
+        Page<Product> results = productRepository.findByCategoryId(
+                electronics.getId(), PageRequest.of(0, 10));
+        assertThat(results.getTotalElements()).isEqualTo(2);
+        assertThat(results.getContent()).extracting(Product::getSku)
+                .containsExactlyInAnyOrder("LAPTOP-001", "MOUSE-001");
+    }
+
+    @Test
     void search_byPriceRangeFilters() {
         Page<Product> cheap = productRepository.search(
                 null, null, null, null, new BigDecimal("100.00"), PageRequest.of(0, 10));

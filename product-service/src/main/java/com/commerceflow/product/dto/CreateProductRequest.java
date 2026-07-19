@@ -1,6 +1,7 @@
 package com.commerceflow.product.dto;
 
 import com.commerceflow.product.entity.ProductStatus;
+import com.commerceflow.product.validation.ValidSlug;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
@@ -32,6 +33,7 @@ public class CreateProductRequest {
 
     @NotBlank(message = "Slug is required")
     @Size(max = 255, message = "Slug must be at most 255 characters")
+    @ValidSlug
     private String slug;
 
     private String description;
